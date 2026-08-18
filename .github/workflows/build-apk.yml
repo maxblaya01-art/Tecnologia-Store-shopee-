@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
+
       - name: Baixar projeto
         uses: actions/checkout@v4
 
@@ -29,18 +30,40 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-          packages: ""
+
+      - name: Instalar ferramentas Android
+        run: |
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-35"
+          sdkmanager "build-tools;35.0.0"
+          yes | sdkmanager --licenses || true
+
+      - name: Corrigir caminho do sdkmanager
+        run: |
+          mkdir -p "$ANDROID_HOME/tools/bin"
+
+          if [ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              "$ANDROID_HOME/tools/bin/sdkmanager"
+          fi
+
+          if [ -f "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" ]; then
+            ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" \
+              "$ANDROID_HOME/tools/bin/avdmanager"
+          fi
+
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_HOME/tools/bin"
+
+      - name: Aceitar licenças Android
+        run: |
+          yes | "$ANDROID_HOME/tools/bin/sdkmanager" --licenses || true
 
       - name: Instalar Buildozer
         run: |
           python -m pip install --upgrade pip
           pip install buildozer
-          pip install cython==0.29.37
-
-      - name: Preparar Buildozer
-        run: |
-          sed -i 's/# android.accept_sdk_license = False/android.accept_sdk_license = True/' buildozer.spec
+          pip install "cython==0.29.37"
 
       - name: Gerar APK
         run: |
