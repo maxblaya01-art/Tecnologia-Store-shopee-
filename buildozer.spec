@@ -1,37 +1,82 @@
-[app]
+name: Build APK
 
-title = Gerador de Ofertas
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-package.name = geradordeofertas
+jobs:
+  build:
+    runs-on: ubuntu-22.04
 
-package.domain = com.tecnologiastore
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
 
-source.dir = .
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
 
-source.include_exts = py,png,jpg,jpeg,kv,atlas,json
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-version = 1.0
+      - name: Instalar dependências do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git \
+            zip \
+            unzip \
+            build-essential \
+            libffi-dev \
+            libssl-dev \
+            python3-dev \
+            autoconf \
+            automake \
+            libtool \
+            pkg-config
 
-requirements = python3,kivy==2.3.0,requests,beautifulsoup4
+      - name: Instalar Buildozer
+        run: |
+          python -m pip install --upgrade pip
+          pip install "Cython<3"
+          pip install buildozer
 
-orientation = portrait
+      - name: Instalar Android SDK
+        run: |
+          yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-fullscreen = 0
+          ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
-android.permissions = INTERNET
+      - name: Configurar NDK
+        run: |
+          ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager \
+            "ndk;25.2.9519653"
 
-android.api = 35
+      - name: Limpar Buildozer
+        run: |
+          rm -rf .buildozer
+          rm -rf bin
 
-android.minapi = 23
+      - name: Gerar APK
+        run: |
+          yes | buildozer android debug
 
-android.archs = arm64-v8a
+      - name: Mostrar arquivos gerados
+        run: |
+          ls -lah bin || true
 
-android.accept_sdk_license = True
-
-android.sdk_path = /usr/local/lib/android/sdk
-
-[buildozer]
-
-log_level = 2
-
-warn_on_root = 1
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gerador-de-Ofertas-APK
+          path: bin/*.apk
+          if-no-files-found: error
