@@ -17,7 +17,7 @@ source.include_exts = py,png,jpg,jpeg,kv,atlas,json
 version = 1.0
 
 # Dependências Python
-requirements = python3,kivy==2.3.0,requests,beautifulsoup4,pyjnius
+requirements = python3,kivy==2.3.0,requests,beautifulsoup4
 
 # Orientação
 orientation = portrait
