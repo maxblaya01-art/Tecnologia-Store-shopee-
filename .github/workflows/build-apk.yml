@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Baixar projeto
@@ -24,6 +24,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer
           pip install cython==0.29.37
+
+      - name: Preparar Android SDK
+        run: |
+          export ANDROID_HOME=$ANDROID_SDK_ROOT
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "build-tools;35.0.0"
 
       - name: Gerar APK
         run: |
